@@ -249,14 +249,7 @@ function zeta_coefficients(
         "We work modulo $p^$M, and compute up to the $N_m-th term of the Frobenius power series",
     )
 
-    working_modulus = BigInt(p)^M
-    residue = if always_use_bigints || working_modulus > typemax(UInt)
-        working_modulus
-    elseif working_modulus > typemax(Int)
-        UInt(working_modulus)
-    else
-        Int(working_modulus)
-    end
+    residue = _precision_residue_modulus(p, M, always_use_bigints)
 
     precisionring, = residue_ring(ZZ, residue)
     precisionringpoly, pvars = polynomial_ring(precisionring, ["x$i" for i = 0:n])
@@ -454,6 +447,10 @@ INPUTS:
 * "p" -- a prime number, integer
 
 """
+_frontend_with_polynomial(fe::ZetaFrontend, f) = typeof(fe)(f)
+_frontend_with_polynomial(::ProjectiveHypersurface, f) = ProjectiveHypersurface(f)
+_frontend_with_polynomial(::DoubleCover, f) = DoubleCover(f)
+
 function zeta_coefficients(
     fe::ZetaFrontend,
     p;
@@ -480,7 +477,7 @@ function zeta_coefficients(
     PR = parent(f)
     _, hom = change_base_ring(GF(p), PR)
     return zeta_coefficients(
-        typeof(fe)(hom(f));
+        _frontend_with_polynomial(fe, hom(f));
         S = S,
         verbose = verbose,
         changef = changef,
