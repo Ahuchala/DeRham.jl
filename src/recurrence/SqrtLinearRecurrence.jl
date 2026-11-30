@@ -133,7 +133,7 @@ _set_bgs_entry!(::_NmodBGSEvaluationBackend, matrix, ring, value, i, j) =
     setindex!(matrix, ring(value), i, j)
 
 _set_bgs_entry!(::_FmpzModBGSEvaluationBackend, matrix, _, value, i, j) =
-    Oscar.Nemo.setindex_raw!(matrix, value, i, j)
+    setindex!(matrix, value, i, j)
 
 struct _NmodBGSModulus
     n::UInt
