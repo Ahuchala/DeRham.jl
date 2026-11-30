@@ -65,9 +65,7 @@ Keyword arguments:
   chooses automatically. Projective hypersurfaces also accept the experimental
   selectors `:akr`, `:akr_naive`, and `:akr_levelbylevel` (see
   [AKR pole reduction](@ref)). Double covers default to `:depthfirst` and also
-  support explicit CPU execution with `:varbyvar` and `S=[n]`, or `:pchunk`
-  when the working residue-ring modulus is below `2^64` with the default
-  integer representation.
+  support explicit CPU execution with `:varbyvar` and `S=[n]`, or `:pchunk`.
 - `relative_precision`, `series_precision`, and `algorithm_precision`: explicit,
   uncertified precision inputs for non-hypersurface frontends. Hypersurface
   frontends reject these keywords. ``DoubleCover`` requires `series_precision`
@@ -80,10 +78,20 @@ Keyword arguments:
   values are not accepted for any explicit precision keyword.
 - `use_gpu=false`: enables GPU execution for supported operations.
 - `use_threads=false`: enables threaded execution for supported operations.
+- `linear_recurrence_algorithm=:finitediff` selects finite differences or the
+  experimental square-root method (`:sqrt`) for linear recurrence evaluation
+  in CPU DepthFirst and PChunk reductions.
+- `sqrt_linear_recurrence_min_length=nothing` sets the minimum run length for the
+  square-root method. `nothing` selects an automatic cutoff of `max(64, r^2)`
+  for each matrix width `r`. An explicit positive integer is used as-is.
+
+When a pre-generated `context` is supplied, omitted linear recurrence keywords
+use the settings stored in that context. Explicit keywords override them.
 
 The `termorder`, `vars_reversed`, `fastevaluation`, `always_use_bigints`,
-`context`, and `precision_info` keywords are internal or experimental and
-may change. Their current defaults are `:invlex`, `false`, `true`, `false`,
+`linear_recurrence_algorithm`, `sqrt_linear_recurrence_min_length`, `context`, and
+`precision_info` keywords are internal or experimental and may change. Their
+current defaults are `:invlex`, `false`, `true`, `false`, `:finitediff`, `nothing`,
 `nothing`, and `nothing`, respectively.
 
 The returned coefficients can be passed to [`L_polynomial`](@ref),
@@ -116,6 +124,8 @@ function zeta_coefficients(
     always_use_bigints = false,
     use_gpu = false,
     use_threads = false,
+    linear_recurrence_algorithm = nothing,
+    sqrt_linear_recurrence_min_length = _UNSPECIFIED_SQRT_LINEAR_RECURRENCE_MIN_LENGTH,
     context = nothing,
     precision_info = nothing,
     relative_precision = nothing,
@@ -123,6 +133,12 @@ function zeta_coefficients(
     algorithm_precision = nothing,
 )
     _validate_reduction_setup(fe, algorithm; use_gpu = use_gpu, context = context)
+    linear_recurrence_algorithm, sqrt_linear_recurrence_min_length =
+        _resolve_linear_recurrence_options(
+            context,
+            linear_recurrence_algorithm,
+            sqrt_linear_recurrence_min_length,
+        )
     if fe isa ProjectiveHypersurface
         if relative_precision !== nothing ||
            series_precision !== nothing ||
@@ -196,6 +212,8 @@ function zeta_coefficients(
         always_use_bigints,
         use_gpu,
         use_threads,
+        linear_recurrence_algorithm,
+        sqrt_linear_recurrence_min_length,
     )
 
     cache = controlled_reduction_cache(n, d, S, params, P)
@@ -397,6 +415,8 @@ function zeta_coefficients(
     always_use_bigints = false,
     use_gpu = false,
     use_threads = false,
+    linear_recurrence_algorithm = nothing,
+    sqrt_linear_recurrence_min_length = _UNSPECIFIED_SQRT_LINEAR_RECURRENCE_MIN_LENGTH,
     context = nothing,
     precision_info = nothing,
     relative_precision = nothing,
@@ -416,6 +436,8 @@ function zeta_coefficients(
         always_use_bigints = always_use_bigints,
         use_gpu = use_gpu,
         use_threads = use_threads,
+        linear_recurrence_algorithm = linear_recurrence_algorithm,
+        sqrt_linear_recurrence_min_length = sqrt_linear_recurrence_min_length,
         context = context,
         precision_info = precision_info,
         relative_precision = relative_precision,
@@ -446,6 +468,8 @@ function zeta_coefficients(
     always_use_bigints = false,
     use_gpu = false,
     use_threads = false,
+    linear_recurrence_algorithm = nothing,
+    sqrt_linear_recurrence_min_length = _UNSPECIFIED_SQRT_LINEAR_RECURRENCE_MIN_LENGTH,
     context = nothing,
     relative_precision = nothing,
     series_precision = nothing,
@@ -468,6 +492,8 @@ function zeta_coefficients(
         always_use_bigints = always_use_bigints,
         use_gpu = use_gpu,
         use_threads = use_threads,
+        linear_recurrence_algorithm = linear_recurrence_algorithm,
+        sqrt_linear_recurrence_min_length = sqrt_linear_recurrence_min_length,
         context = context,
         relative_precision = relative_precision,
         series_precision = series_precision,
@@ -489,6 +515,8 @@ function zeta_coefficients(
     always_use_bigints = false,
     use_gpu = false,
     use_threads = false,
+    linear_recurrence_algorithm = nothing,
+    sqrt_linear_recurrence_min_length = _UNSPECIFIED_SQRT_LINEAR_RECURRENCE_MIN_LENGTH,
     context = nothing,
     relative_precision = nothing,
     series_precision = nothing,
@@ -508,6 +536,8 @@ function zeta_coefficients(
         always_use_bigints = always_use_bigints,
         use_gpu = use_gpu,
         use_threads = use_threads,
+        linear_recurrence_algorithm = linear_recurrence_algorithm,
+        sqrt_linear_recurrence_min_length = sqrt_linear_recurrence_min_length,
         context = context,
         relative_precision = relative_precision,
         series_precision = series_precision,
